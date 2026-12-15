@@ -67,12 +67,16 @@ public class BountyCommand implements CommandExecutor, TabCompleter {
             return;
         }
         String requestedName = args[1];
-        UUID targetUuid = PlayerUtil.getPlayerUUID(requestedName);
-        if (targetUuid == null) {
-            player.sendMessage(MessageUtil.error("Could not find player '" + requestedName + "'."));
-            return;
-        }
-        String exactName = PlayerUtil.getExactPlayerName(requestedName);
+        PlayerUtil.find(plugin, requestedName, target -> {
+            if (target == null) {
+                player.sendMessage(MessageUtil.error("Could not find player '" + requestedName + "'."));
+            } else if (player.isOnline()) {
+                place(player, target.uuid(), target.name());
+            }
+        });
+    }
+
+    private void place(Player player, UUID targetUuid, String exactName) {
         if (!plugin.getConfig().getBoolean("allow-self-bounty", false)
                 && targetUuid.equals(player.getUniqueId())) {
             player.sendMessage(MessageUtil.error("You cannot place a bounty on yourself."));
@@ -100,12 +104,16 @@ public class BountyCommand implements CommandExecutor, TabCompleter {
             return;
         }
         String requestedName = args[1];
-        UUID targetUuid = PlayerUtil.getPlayerUUID(requestedName);
-        if (targetUuid == null) {
-            player.sendMessage(MessageUtil.error("Could not find player '" + requestedName + "'."));
-            return;
-        }
-        String exactName = PlayerUtil.getExactPlayerName(requestedName);
+        PlayerUtil.find(plugin, requestedName, target -> {
+            if (target == null) {
+                player.sendMessage(MessageUtil.error("Could not find player '" + requestedName + "'."));
+            } else if (player.isOnline()) {
+                view(player, target.uuid(), target.name());
+            }
+        });
+    }
+
+    private void view(Player player, UUID targetUuid, String exactName) {
         Component targetDisplay = PlayerUtil.getPlayerDisplayName(exactName, targetUuid);
         List<Bounty> bounties = plugin.getBountyManager().getActiveForTarget(targetUuid);
         if (bounties.isEmpty()) {

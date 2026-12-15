@@ -135,7 +135,12 @@ public class DatabaseManager {
             try (PreparedStatement ps = getConnection().prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    results.add(readBounty(rs));
+                    // One bounty that cannot be read must not keep the rest from loading. Its row is left as it is.
+                    try {
+                        results.add(readBounty(rs));
+                    } catch (RuntimeException e) {
+                        plugin.getLogger().log(Level.SEVERE, "Skipped bounty " + rs.getLong("id") + " because it could not be read.", e);
+                    }
                 }
             } catch (SQLException e) {
                 plugin.getLogger().log(Level.SEVERE, "Failed to load bounties.", e);
@@ -322,9 +327,11 @@ public class DatabaseManager {
                     ps.setString(1, playerUuid.toString());
                     try (ResultSet rs = ps.executeQuery()) {
                         while (rs.next()) {
-                            ids.add(rs.getLong("id"));
+                            // A row that cannot be read stays. Deleting it would throw the item away.
                             ItemStack item = ItemSerialiser.deserialise(rs.getBytes("item_data"));
-                            if (item != null) collected.add(item);
+                            if (item == null) continue;
+                            ids.add(rs.getLong("id"));
+                            collected.add(item);
                         }
                     }
                 }

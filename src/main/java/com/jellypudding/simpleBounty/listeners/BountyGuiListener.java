@@ -254,6 +254,9 @@ public class BountyGuiListener implements Listener {
             return;
         }
 
+        // The bounty is on disk and the player's file still lists the same items. A crash before the next save would double them.
+        player.saveData();
+
         Component targetDisplayName = PlayerUtil.getPlayerDisplayName(targetName, targetUuid);
         player.sendMessage(MessageUtil.prefix()
                 .append(Component.text("Bounty #" + created.getId() + " placed on ", NamedTextColor.GREEN))
@@ -280,14 +283,16 @@ public class BountyGuiListener implements Listener {
             if (it == null || it.getType().isAir()) continue;
             top.setItem(i, null);
             hadItems = true;
-            Map<Integer, ItemStack> leftover = player.getInventory().addItem(it);
+            // Death closes the window after the drops are taken and before the inventory is emptied.
+            // Items put back now would be wiped. They go on the ground with the rest.
+            Map<Integer, ItemStack> leftover = player.isDead() ? Map.of(0, it) : player.getInventory().addItem(it);
             for (ItemStack spill : leftover.values()) {
                 if (player.isOnline()) {
                     player.getWorld().dropItemNaturally(player.getLocation(), spill);
                 }
             }
         }
-        if (hadItems) {
+        if (hadItems && !player.isDead()) {
             player.sendMessage(MessageUtil.info("Your items were returned."));
         }
     }

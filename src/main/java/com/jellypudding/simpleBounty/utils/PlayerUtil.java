@@ -10,49 +10,32 @@ import org.bukkit.plugin.Plugin;
 
 import java.lang.reflect.Method;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public class PlayerUtil {
 
     private static volatile Plugin cachedChromaTag;
     private static volatile Method cachedChromaTagMethod;
 
-    public static UUID getPlayerUUID(String playerName) {
+    public record Found(UUID uuid, String name) {}
+
+    // A name that is not online may have to be asked of Mojang and the player's file read. Neither belongs
+    // on the server thread. The answer comes back on it and is null when nobody by that name has played here.
+    public static void find(Plugin plugin, String playerName, Consumer<Found> callback) {
         Player onlinePlayer = Bukkit.getPlayerExact(playerName);
         if (onlinePlayer != null) {
-            return onlinePlayer.getUniqueId();
+            callback.accept(new Found(onlinePlayer.getUniqueId(), onlinePlayer.getName()));
+            return;
         }
 
-        try {
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(playerName);
-            if (offlinePlayer.hasPlayedBefore()) {
-                return offlinePlayer.getUniqueId();
-            }
-        } catch (Exception e) {
-            return null;
-        }
-
-        return null;
-    }
-
-    public static String getExactPlayerName(String playerName) {
-        Player onlinePlayer = Bukkit.getPlayerExact(playerName);
-        if (onlinePlayer != null) {
-            return onlinePlayer.getName();
-        }
-
-        try {
-            OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(playerName);
-            if (offlinePlayer.hasPlayedBefore()) {
-                String cachedName = offlinePlayer.getName();
-                if (cachedName != null) {
-                    return cachedName;
-                }
-            }
-        } catch (Exception e) {
-            return playerName;
-        }
-
-        return playerName;
+            String cachedName = offlinePlayer.getName();
+            Found found = offlinePlayer.hasPlayedBefore()
+                    ? new Found(offlinePlayer.getUniqueId(), cachedName != null ? cachedName : playerName)
+                    : null;
+            Bukkit.getScheduler().runTask(plugin, () -> callback.accept(found));
+        });
     }
 
     public static String getNameFromUUID(UUID uuid) {

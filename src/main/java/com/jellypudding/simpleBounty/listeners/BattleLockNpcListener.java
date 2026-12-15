@@ -8,9 +8,7 @@ import com.jellypudding.simpleBounty.utils.PlayerUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.NamespacedKey;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -41,8 +39,8 @@ public class BattleLockNpcListener implements Listener {
         if (event.getFinalDamage() < npc.getHealth()) return;
         if (!npc.getPersistentDataContainer().has(battleLockKey, PersistentDataType.STRING)) return;
 
-        Player killer = resolveKiller(event.getDamager());
-        if (killer == null) return;
+        // Also the player behind an arrow or a crystal or lit TNT.
+        if (!(event.getDamageSource().getCausingEntity() instanceof Player killer)) return;
 
         String uuidString = npc.getPersistentDataContainer().get(battleLockKey, PersistentDataType.STRING);
         if (uuidString == null) return;
@@ -83,13 +81,5 @@ public class BattleLockNpcListener implements Listener {
                             "bounty", "bounties"))
                     .append(Component.text("!", NamedTextColor.GREEN)));
         }
-    }
-
-    private Player resolveKiller(Entity damager) {
-        if (damager instanceof Player p) return p;
-        if (damager instanceof Projectile projectile && projectile.getShooter() instanceof Player p) {
-            return p;
-        }
-        return null;
     }
 }

@@ -97,11 +97,15 @@ public class BountyAdminCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(MessageUtil.error("Usage: /bountyadmin cancelall <target-player>"));
             return;
         }
-        UUID targetUuid = PlayerUtil.getPlayerUUID(args[1]);
-        if (targetUuid == null) {
-            sender.sendMessage(MessageUtil.error("Unknown player: " + args[1]));
+        PlayerUtil.find(plugin, args[1], target -> cancelAll(sender, args[1], target));
+    }
+
+    private void cancelAll(CommandSender sender, String typedName, PlayerUtil.Found target) {
+        if (target == null) {
+            sender.sendMessage(MessageUtil.error("Unknown player: " + typedName));
             return;
         }
+        UUID targetUuid = target.uuid();
         List<Bounty> bounties = new ArrayList<>(plugin.getBountyManager().getActiveForTarget(targetUuid));
         if (bounties.isEmpty()) {
             sender.sendMessage(MessageUtil.info("No active bounties on that player."));
@@ -116,7 +120,7 @@ public class BountyAdminCommand implements CommandExecutor, TabCompleter {
         for (UUID placerUuid : placersToNotify) {
             plugin.getBountyManager().deliverPendingReturnsIfOnline(placerUuid, "bounty items (cancelled)");
         }
-        Component targetDisplay = PlayerUtil.getPlayerDisplayName(PlayerUtil.getExactPlayerName(args[1]), targetUuid);
+        Component targetDisplay = PlayerUtil.getPlayerDisplayName(target.name(), targetUuid);
         sender.sendMessage(MessageUtil.prefix()
                 .append(Component.text("Cancelled ", NamedTextColor.GREEN))
                 .append(MessageUtil.countComponent(bounties.size(), NamedTextColor.YELLOW, NamedTextColor.GREEN,
@@ -131,11 +135,15 @@ public class BountyAdminCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(MessageUtil.error("Usage: /bountyadmin clearplacer <placer-player>"));
             return;
         }
-        UUID placerUuid = PlayerUtil.getPlayerUUID(args[1]);
-        if (placerUuid == null) {
-            sender.sendMessage(MessageUtil.error("Unknown player: " + args[1]));
+        PlayerUtil.find(plugin, args[1], placer -> clearPlacer(sender, args[1], placer));
+    }
+
+    private void clearPlacer(CommandSender sender, String typedName, PlayerUtil.Found placer) {
+        if (placer == null) {
+            sender.sendMessage(MessageUtil.error("Unknown player: " + typedName));
             return;
         }
+        UUID placerUuid = placer.uuid();
         List<Bounty> bounties = new ArrayList<>(plugin.getBountyManager().getActiveByPlacer(placerUuid));
         if (bounties.isEmpty()) {
             sender.sendMessage(MessageUtil.info("That player has no active bounties."));
@@ -148,7 +156,7 @@ public class BountyAdminCommand implements CommandExecutor, TabCompleter {
         if (cancelled > 0) {
             plugin.getBountyManager().deliverPendingReturnsIfOnline(placerUuid, "bounty items (cancelled)");
         }
-        Component placerDisplay = PlayerUtil.getPlayerDisplayName(PlayerUtil.getExactPlayerName(args[1]), placerUuid);
+        Component placerDisplay = PlayerUtil.getPlayerDisplayName(placer.name(), placerUuid);
         sender.sendMessage(MessageUtil.prefix()
                 .append(Component.text("Cancelled ", NamedTextColor.GREEN))
                 .append(MessageUtil.countComponent(bounties.size(), NamedTextColor.YELLOW, NamedTextColor.GREEN,
