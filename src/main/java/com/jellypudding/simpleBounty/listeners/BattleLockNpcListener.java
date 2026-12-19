@@ -1,7 +1,6 @@
 package com.jellypudding.simpleBounty.listeners;
 
 import com.jellypudding.simpleBounty.SimpleBounty;
-import com.jellypudding.simpleBounty.manager.BountyManager;
 import com.jellypudding.simpleBounty.model.Bounty;
 import com.jellypudding.simpleBounty.utils.MessageUtil;
 import com.jellypudding.simpleBounty.utils.PlayerUtil;
@@ -16,7 +15,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -54,32 +52,17 @@ public class BattleLockNpcListener implements Listener {
         }
         if (combatLoggerUuid.equals(killer.getUniqueId())) return;
 
-        BountyManager manager = plugin.getBountyManager();
-        List<Bounty> bounties = manager.getActiveForTarget(combatLoggerUuid);
-        if (bounties.isEmpty()) return;
+        List<Bounty> claimedBounties = plugin.getBountyManager().claimAll(combatLoggerUuid, killer);
+        if (claimedBounties.isEmpty()) return;
 
-        boolean allowSelfClaim = plugin.getConfig().getBoolean("allow-placer-self-claim", true);
-
-        List<Bounty> claimedBounties = new ArrayList<>();
-        for (Bounty b : bounties) {
-            if (!allowSelfClaim && b.getPlacerUuid().equals(killer.getUniqueId())) continue;
-            if (manager.claimBounty(b, killer)) {
-                claimedBounties.add(b);
-            }
-        }
-
-        if (!claimedBounties.isEmpty()) {
-            manager.announceClaims(claimedBounties, killer);
-            manager.deliverPendingReturns(killer, "claimed bounty items");
-            String loggerName = PlayerUtil.getNameFromUUID(combatLoggerUuid);
-            Component loggerDisplayName = PlayerUtil.getPlayerDisplayName(loggerName, combatLoggerUuid);
-            killer.sendMessage(MessageUtil.prefix()
-                    .append(Component.text("You killed ", NamedTextColor.GREEN))
-                    .append(loggerDisplayName)
-                    .append(Component.text("'s combat-logged NPC and claimed ", NamedTextColor.GREEN))
-                    .append(MessageUtil.countComponent(claimedBounties.size(), NamedTextColor.YELLOW, NamedTextColor.GREEN,
-                            "bounty", "bounties"))
-                    .append(Component.text("!", NamedTextColor.GREEN)));
-        }
+        String loggerName = PlayerUtil.getNameFromUUID(combatLoggerUuid);
+        Component loggerDisplayName = PlayerUtil.getPlayerDisplayName(loggerName, combatLoggerUuid);
+        killer.sendMessage(MessageUtil.prefix()
+                .append(Component.text("You killed ", NamedTextColor.GREEN))
+                .append(loggerDisplayName)
+                .append(Component.text("'s combat-logged NPC and claimed ", NamedTextColor.GREEN))
+                .append(MessageUtil.countComponent(claimedBounties.size(), NamedTextColor.YELLOW, NamedTextColor.GREEN,
+                        "bounty", "bounties"))
+                .append(Component.text("!", NamedTextColor.GREEN)));
     }
 }

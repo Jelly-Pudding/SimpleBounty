@@ -1,7 +1,6 @@
 package com.jellypudding.simpleBounty.listeners;
 
 import com.jellypudding.simpleBounty.SimpleBounty;
-import com.jellypudding.simpleBounty.manager.BountyManager;
 import com.jellypudding.simpleBounty.model.Bounty;
 import com.jellypudding.simpleBounty.utils.MessageUtil;
 import com.jellypudding.simpleBounty.utils.PlayerUtil;
@@ -13,7 +12,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class PlayerDeathListener implements Listener {
@@ -31,30 +29,16 @@ public class PlayerDeathListener implements Listener {
         if (killer == null) return;
         if (killer.getUniqueId().equals(victim.getUniqueId())) return;
 
-        BountyManager manager = plugin.getBountyManager();
-        List<Bounty> bounties = manager.getActiveForTarget(victim.getUniqueId());
-        if (bounties.isEmpty()) return;
+        List<Bounty> claimedBounties = plugin.getBountyManager().claimAll(victim.getUniqueId(), killer);
+        if (claimedBounties.isEmpty()) return;
 
-        boolean allowSelfClaim = plugin.getConfig().getBoolean("allow-placer-self-claim", true);
-
-        List<Bounty> claimedBounties = new ArrayList<>();
-        for (Bounty b : bounties) {
-            if (!allowSelfClaim && b.getPlacerUuid().equals(killer.getUniqueId())) continue;
-            if (manager.claimBounty(b, killer)) {
-                claimedBounties.add(b);
-            }
-        }
-        if (!claimedBounties.isEmpty()) {
-            manager.announceClaims(claimedBounties, killer);
-            manager.deliverPendingReturns(killer, "claimed bounty items");
-            Component victimName = PlayerUtil.getPlayerDisplayName(victim.getName(), victim.getUniqueId());
-            killer.sendMessage(MessageUtil.prefix()
-                    .append(Component.text("You claimed ", NamedTextColor.GREEN))
-                    .append(MessageUtil.countComponent(claimedBounties.size(), NamedTextColor.YELLOW, NamedTextColor.GREEN,
-                            "bounty", "bounties"))
-                    .append(Component.text(" on ", NamedTextColor.GREEN))
-                    .append(victimName)
-                    .append(Component.text("!", NamedTextColor.GREEN)));
-        }
+        Component victimName = PlayerUtil.getPlayerDisplayName(victim.getName(), victim.getUniqueId());
+        killer.sendMessage(MessageUtil.prefix()
+                .append(Component.text("You claimed ", NamedTextColor.GREEN))
+                .append(MessageUtil.countComponent(claimedBounties.size(), NamedTextColor.YELLOW, NamedTextColor.GREEN,
+                        "bounty", "bounties"))
+                .append(Component.text(" on ", NamedTextColor.GREEN))
+                .append(victimName)
+                .append(Component.text("!", NamedTextColor.GREEN)));
     }
 }

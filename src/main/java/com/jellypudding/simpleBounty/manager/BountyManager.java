@@ -82,18 +82,14 @@ public class BountyManager {
     }
 
     public List<Bounty> getActiveForTarget(UUID targetUuid) {
-        List<Long> ids = byTarget.get(targetUuid);
-        if (ids == null || ids.isEmpty()) return Collections.emptyList();
-        List<Bounty> result = new ArrayList<>();
-        for (Long id : new ArrayList<>(ids)) {
-            Bounty b = activeById.get(id);
-            if (b != null) result.add(b);
-        }
-        return result;
+        return activeAmong(byTarget.get(targetUuid));
     }
 
     public List<Bounty> getActiveByPlacer(UUID placerUuid) {
-        List<Long> ids = byPlacer.get(placerUuid);
+        return activeAmong(byPlacer.get(placerUuid));
+    }
+
+    private List<Bounty> activeAmong(List<Long> ids) {
         if (ids == null || ids.isEmpty()) return Collections.emptyList();
         List<Bounty> result = new ArrayList<>();
         for (Long id : new ArrayList<>(ids)) {
@@ -180,6 +176,20 @@ public class BountyManager {
         }
     }
 
+    // Null when the player may place a bounty now.
+    public Component placementRefusal(UUID placerUuid) {
+        int maxActive = plugin.getConfig().getInt("max-active-bounties-per-placer", 10);
+        if (countActiveByPlacer(placerUuid) >= maxActive) {
+            return MessageUtil.error("You already have the maximum of "
+                    + MessageUtil.count(maxActive, "active bounty", "active bounties") + ".");
+        }
+        if (!canPlaceBounty(placerUuid)) {
+            return MessageUtil.error("You are placing bounties too quickly. Try again in "
+                    + MessageUtil.formatDuration(millisUntilNextPlacement(placerUuid)) + ".");
+        }
+        return null;
+    }
+
     public Bounty createBounty(UUID placerUuid, String placerName, UUID targetUuid, String targetName,
                                List<ItemStack> items, long durationMillis) {
         long now = System.currentTimeMillis();
@@ -219,6 +229,23 @@ public class BountyManager {
         }
         deindexBounty(bounty);
         return true;
+    }
+
+    // Claims every bounty on the target that the killer may claim and hands over what they held.
+    public List<Bounty> claimAll(UUID targetUuid, Player killer) {
+        boolean allowSelfClaim = plugin.getConfig().getBoolean("allow-placer-self-claim", true);
+        List<Bounty> claimed = new ArrayList<>();
+        for (Bounty b : getActiveForTarget(targetUuid)) {
+            if (!allowSelfClaim && b.getPlacerUuid().equals(killer.getUniqueId())) continue;
+            if (claimBounty(b, killer)) {
+                claimed.add(b);
+            }
+        }
+        if (!claimed.isEmpty()) {
+            announceClaims(claimed, killer);
+            deliverPendingReturns(killer, "claimed bounty items");
+        }
+        return claimed;
     }
 
     public void extendBounty(Bounty bounty, long extraMillis) {

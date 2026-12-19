@@ -213,18 +213,9 @@ public class BountyGuiListener implements Listener {
             return;
         }
 
-        int currentActive = plugin.getBountyManager().countActiveByPlacer(player.getUniqueId());
-        int maxActive = plugin.getConfig().getInt("max-active-bounties-per-placer", 10);
-        if (currentActive >= maxActive) {
-            player.sendMessage(MessageUtil.error("You already have the maximum of "
-                    + MessageUtil.count(maxActive, "active bounty", "active bounties") + "."));
-            return;
-        }
-
-        if (!plugin.getBountyManager().canPlaceBounty(player.getUniqueId())) {
-            long wait = plugin.getBountyManager().millisUntilNextPlacement(player.getUniqueId());
-            player.sendMessage(MessageUtil.error("You are placing bounties too quickly. Try again in "
-                    + MessageUtil.formatDuration(wait) + "."));
+        Component refusal = plugin.getBountyManager().placementRefusal(player.getUniqueId());
+        if (refusal != null) {
+            player.sendMessage(refusal);
             return;
         }
 

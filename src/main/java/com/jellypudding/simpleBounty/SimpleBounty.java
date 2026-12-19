@@ -61,7 +61,7 @@ public final class SimpleBounty extends JavaPlugin {
             expirationManager.stop();
         }
 
-        // Refund players still in a Place GUI so nothing is lost on shutdown.
+        // Refund players still in a Place GUI. Nothing is lost on shutdown.
         for (Player player : Bukkit.getOnlinePlayers()) {
             try {
                 InventoryHolder topHolder = player.getOpenInventory().getTopInventory().getHolder();
